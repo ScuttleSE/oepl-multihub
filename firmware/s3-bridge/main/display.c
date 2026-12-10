@@ -118,21 +118,21 @@ void displayStart(void) {
                                                  .spi_mode = 0, .trans_queue_depth = 4};
     ESP_ERROR_CHECK(esp_lcd_new_panel_io_spi((esp_lcd_spi_bus_handle_t) SPI2_HOST, &iocfg, &io));
     const esp_lcd_panel_dev_config_t pcfg = {.reset_gpio_num = CONFIG_BRIDGE_TFT_RST,
-                                             .rgb_ele_order = LCD_RGB_ELEMENT_ORDER_BGR, .bits_per_pixel = 16};
+                                             .rgb_ele_order = LCD_RGB_ELEMENT_ORDER_RGB, .bits_per_pixel = 16};
     ESP_ERROR_CHECK(esp_lcd_new_panel_st7789(io, &pcfg, &panel));
     esp_lcd_panel_reset(panel);
     esp_lcd_panel_init(panel);
 #if CONFIG_BRIDGE_TFT_INVERT
     esp_lcd_panel_invert_color(panel, true);
 #endif
-    // landscape: the 172-pixel side is offset by 34 in the controller's 240-pixel RAM
+    // landscape: the panel shows 172 of the controller's 240 RAM rows; mirrored, they start 68 rows in
     esp_lcd_panel_swap_xy(panel, true);
 #if CONFIG_BRIDGE_TFT_FLIP
     esp_lcd_panel_mirror(panel, false, true);
 #else
     esp_lcd_panel_mirror(panel, true, false);
 #endif
-    esp_lcd_panel_set_gap(panel, 0, 34);
+    esp_lcd_panel_set_gap(panel, 0, 68);
     esp_lcd_panel_disp_on_off(panel, true);
     xTaskCreate(tft_task, "tft", 4096, NULL, 3, NULL);
 }
