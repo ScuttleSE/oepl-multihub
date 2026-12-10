@@ -443,6 +443,16 @@ class Server:
         status, text = await self.run(self.core.upload_image, mac, jpeg, dither=dither)
         return web.Response(status=status, text=text)
 
+    async def api_hub_update(self, request):
+        form = await request.post()
+        hub = self.core.hub_by_name(form.get("hub", ""))
+        chip = form.get("chip")
+        f = form.get("file")
+        if hub is None or chip not in ("s3", "c6") or f is None or not hasattr(f, "file"):
+            return web.Response(status=400, text="Error: hub, chip (s3/c6) and file needed")
+        status, text = await self.run(self.core.hub_update, hub, chip, f.file.read())
+        return web.Response(status=status, text=text)
+
     async def api_hubs(self, request):
         return web.json_response(self.core.hub_status())
 
@@ -463,6 +473,7 @@ class Server:
             web.get("/current/{name}", self.current),
             web.get("/tagtypes/{name}", self.tagtype),
             web.get("/api/hubs", self.api_hubs),
+            web.post("/api/hub_update", self.api_hub_update),
             web.get("/api/preview/{mac}", self.api_preview),
             web.post("/jsonupload", self.jsonupload),
             web.post("/set_var", self.set_var),

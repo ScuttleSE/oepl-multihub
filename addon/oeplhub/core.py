@@ -11,6 +11,7 @@ import os
 import struct
 import threading
 import time
+import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
 
@@ -1060,6 +1061,27 @@ class Core:
             d["timeoutcount"] = sum(1 for t in self.db.tags.values()
                                     if t.nextcheckin and t.nextcheckin != NEVER and ts > t.nextcheckin + 600)
         return d
+
+    def hub_update(self, hub, chip, data):
+        """Send a firmware to a bridge board's S3 or C6 (POST /update/s3 or /update/c6). Returns (status, text)."""
+        if not hub.board:
+            return 400, f"Error: {hub.name} can't be updated over Wi-Fi"
+        host = hub.spec.rpartition(":")[0] if ":" in hub.spec else hub.spec
+        self.ws_log(f"{hub.name}: sending {len(data)} bytes to its {chip.upper()}")
+        req = urllib.request.Request(f"http://{host}/update/{chip}", data=data, method="POST",
+                                     headers={"Content-Type": "application/octet-stream"})
+        try:
+            with urllib.request.urlopen(req, timeout=240) as r:
+                text = r.read().decode(errors="replace").strip()
+        except urllib.error.HTTPError as e:
+            text = f"Error: {e.read().decode(errors='replace').strip() or e.reason}"
+            self.ws_err(f"{hub.name}: {chip.upper()} update failed: {text}")
+            return 502, text
+        except OSError as e:
+            self.ws_err(f"{hub.name}: {chip.upper()} update failed: {e}")
+            return 502, f"Error: {e}"
+        self.ws_log(f"{hub.name}: {text}")
+        return 200, text
 
     def hub_status(self):
         out = []

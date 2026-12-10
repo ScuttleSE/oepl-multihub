@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.10.6
+
+- Hubs tab: **Update S3** and **Update C6** buttons on bridge boards (Mini-AP v3). Pick a firmware file and the
+  addon sends it to the board over Wi-Fi. `POST /api/hub_update` with `hub`, `chip` (s3/c6) and `file`.
+
 ## 0.10.5
 
 - Hubs tab: each hub shows its model: ESP32-C6 (Wi-Fi), ESP32-C6 (USB), or a board like the Mini-AP v3

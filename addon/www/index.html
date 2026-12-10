@@ -157,7 +157,8 @@
 <main>
   <section id="tab-tags"><div id="alerts"></div><div class="grid" id="tags"></div></section>
   <input type="file" id="imgfile" accept="image/*" hidden>
-  <section id="tab-hubs" hidden><div class="grid" id="hubs"></div></section>
+  <section id="tab-hubs" hidden><div class="grid" id="hubs"></div>
+    <input type="file" id="hubfwinput" accept=".bin" hidden></section>
   <section id="tab-settings" hidden>
     <div class="card"><div class="body">
       <form class="form" id="apform">
@@ -827,8 +828,39 @@ function hubCard(h) {
     <div class="head"><h2>${esc(h.name)}</h2>
       <span class="badge ${h.up ? "ok" : "err"}">${h.up ? "online" : "offline"}</span></div>
     <div class="body"><table>${rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join("")}</table></div>
+    ${h.board && h.board.model ? `<div class="actions">
+      <button class="flat" data-hubfw="s3" data-hub="${esc(h.name)}">Update S3</button>
+      <button class="flat" data-hubfw="c6" data-hub="${esc(h.name)}">Update C6</button></div>` : ""}
   </div>`;
 }
+let hubFw = null;
+$("#hubs").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-hubfw]");
+  if (!b) return;
+  hubFw = { hub: b.dataset.hub, chip: b.dataset.hubfw };
+  $("#hubfwinput").click();
+});
+$("#hubfwinput").addEventListener("change", async (e) => {
+  const file = e.target.files[0];
+  e.target.value = "";
+  if (!file || !hubFw) return;
+  const { hub, chip } = hubFw;
+  const what = chip === "s3" ? "the S3 (bridge firmware, e.g. oepl_s3_bridge.bin)"
+    : "the C6 radio (merged image for offset 0, e.g. hub-uart.bin)";
+  if (!confirm(`Send ${file.name} to ${what} on ${hub}?\n\nThe hub goes offline for up to a minute. ` +
+    (chip === "c6" ? "If the upload breaks off, the C6 has no firmware until you send it again." :
+      "If the new firmware gets no Wi-Fi, the S3 goes back to the old one."))) return;
+  toast(`Updating the ${chip.toUpperCase()} on ${hub}…`);
+  const fd = new FormData();
+  fd.append("hub", hub);
+  fd.append("chip", chip);
+  fd.append("file", file, file.name);
+  try {
+    const r = await fetch(url("api/hub_update"), { method: "POST", body: fd });
+    toast(await r.text());
+  } catch (err) { toast("Failed: " + err.message); }
+  loadHubs();
+});
 async function loadHubs() {
   try {
     hubs = await (await fetch(url("api/hubs"))).json();

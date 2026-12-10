@@ -237,7 +237,8 @@ OEPL channel plan:
       stock env's DEBUG_TXD/RXD names are from the C6's side), boot GPIO21, EN GPIO47; ROM loader, 460800, MD5
       verify). Body = merged image for offset 0 (`hub-uart.bin`). Drops the host while flashing, then resets the C6.
       Tested 10 Dec: 14 s over Wi-Fi, addon reconnects. A bad first block is rejected before the C6 is touched.
-    - [ ] Update buttons in the addon's Hubs tab.
+    - [x] Update buttons in the addon's Hubs tab (0.10.6): `POST /api/hub_update` → the bridge's `/update/s3|c6`.
+      Tested from the addon code against the board (junk rejected, S3 update OK). Later: fetch published builds.
   RW612 and IW612 were looked at; IW612 rejected (companion chip, closed firmware). RW612 kept as a later option,
   see "RW612 notes" below.
   Off-the-shelf version: **Espressif ESP Thread Border Router / Zigbee Gateway board** (ESP32-S3 + ESP32-H2, UART,
