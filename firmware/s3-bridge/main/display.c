@@ -55,14 +55,16 @@ static int text(const font_t *f, int x, const char *s, uint16_t fg) {
     return x;
 }
 
-// One row of the page: a label in grey, then the value in its colour
-static void row(int *y, const font_t *f, const char *label, const char *value, uint16_t colour) {
+// One row of the page: a label in grey in a fixed column, then the value in its colour. Rows that don't fit are
+// skipped: the controller's RAM is taller than the panel, and they would wrap around to the top.
+#define VALUE_X (PAD + 6 * 10 + 8)
+static void row(int *y, const font_t *f, int gap, const char *label, const char *value, uint16_t colour) {
+    if (*y + f->h > H) return;
     memset(line, 0, W * f->h * 2);
-    int x = PAD;
-    if (label) x = text(&font_small, x, label, C_DIM) + 4;
-    text(f, x, value, colour);
+    if (label) text(&font_small, PAD, label, C_DIM);
+    text(f, label ? VALUE_X : PAD, value, colour);
     esp_lcd_panel_draw_bitmap(panel, 0, *y, W, *y + f->h, line);
-    *y += f->h + 2;
+    *y += f->h + gap;
 }
 
 static void clear(int y0, int y1) {
@@ -70,40 +72,22 @@ static void clear(int y0, int y1) {
     for (int y = y0; y < y1; y += 32) esp_lcd_panel_draw_bitmap(panel, 0, y, W, y + 32 < y1 ? y + 32 : y1, line);
 }
 
-static void fmtBytes(char *buf, size_t len, uint64_t n) {
-    if (n < 10000) snprintf(buf, len, "%llu B", n);
-    else if (n < 10000000) snprintf(buf, len, "%llu KB", n / 1024);
-    else snprintf(buf, len, "%llu MB", n / (1024 * 1024));
-}
-
 static void draw(void) {
     bridge_status_t st;
     bridgeStatus(&st);
-    char a[64], b[24], c[24];
-    int y = PAD;
-    row(&y, &font_big, NULL, st.hostname, C_TITLE);
-    y += 4;
-
+    char a[64];
+    int y = 10;
+    row(&y, &font_big, 14, NULL, st.hostname, C_TITLE);
     if (st.wifiUp) {
-        snprintf(a, sizeof(a), "%.20s %d dBm", st.ssid, st.rssi);
-        row(&y, &font_small, "Wi-Fi", a, st.rssi > -70 ? C_OK : C_WARN);
-        snprintf(a, sizeof(a), "%s:%d", st.ip, CONFIG_BRIDGE_TCP_PORT);
-        row(&y, &font_small, "IP   ", a, C_TEXT);
+        snprintf(a, sizeof(a), "%.14s %d dBm", st.ssid, st.rssi);
+        row(&y, &font_small, 10, "Wi-Fi", a, st.rssi > -70 ? C_OK : C_WARN);
+        row(&y, &font_small, 10, "IP", st.ip, C_TEXT);
     } else {
-        row(&y, &font_small, "Wi-Fi", st.ssid[0] ? "connecting..." : "not set up", C_BAD);
-        row(&y, &font_small, "IP   ", "-", C_DIM);
+        row(&y, &font_small, 10, "Wi-Fi", st.ssid[0] ? "connecting..." : "not set up", C_BAD);
+        row(&y, &font_small, 10, "IP", "-", C_DIM);
     }
-    if (st.hostIp[0]) row(&y, &font_small, "Addon", st.hostIp, C_OK);
-    else row(&y, &font_small, "Addon", "waiting for connection", C_WARN);
-    row(&y, &font_small, "Radio", st.fast ? "C6 link up (v2, 2 Mbaud)" : "C6 idle (115200)", st.fast ? C_OK : C_DIM);
-    fmtBytes(b, sizeof(b), st.bytesToC6);
-    fmtBytes(c, sizeof(c), st.bytesFromC6);
-    snprintf(a, sizeof(a), "%s out, %s in", b, c);
-    row(&y, &font_small, "Data ", a, C_TEXT);
-    const uint32_t up = esp_timer_get_time() / 1000000;
-    snprintf(a, sizeof(a), "%lud %02lu:%02lu:%02lu  fw %s", up / 86400, up / 3600 % 24, up / 60 % 60, up % 60,
-             CONFIG_BRIDGE_FW_VERSION);
-    row(&y, &font_small, "Up   ", a, C_DIM);
+    row(&y, &font_small, 10, "Addon", st.hostIp[0] ? st.hostIp : "waiting", st.hostIp[0] ? C_OK : C_WARN);
+    row(&y, &font_small, 10, "Radio", st.fast ? "linked" : "idle", st.fast ? C_OK : C_DIM);
     if (y < H) clear(y, H);
 }
 

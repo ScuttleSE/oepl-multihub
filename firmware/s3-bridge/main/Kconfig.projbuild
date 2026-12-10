@@ -77,7 +77,7 @@ menu "OEPL S3 bridge"
   config BRIDGE_TFT_INVERT
     depends on BRIDGE_TFT
     bool "Invert colours"
-    default n
+    default y
 
   config BRIDGE_TFT_FLIP
     depends on BRIDGE_TFT
