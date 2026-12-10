@@ -6,7 +6,8 @@ small ESP32-C6 boards as radio hubs instead of a dedicated access point.
 ```
 tags ──802.15.4──  C6 hub ──Wi-Fi──┐
 tags ──802.15.4──  C6 hub ──Wi-Fi──┼──  Home Assistant addon  ──  OpenEPaperLink integration
-tags ──802.15.4──  C6 hub ──USB────┘
+tags ──802.15.4──  C6 hub ──USB────┤
+tags ──802.15.4──  Mini-AP v3 ──Wi-Fi┘   (an old S3 + C6 access point, reflashed as a hub)
 ```
 
 - **Hubs** are cheap ESP32-C6 boards running the stock OEPL radio firmware, with the link to the host over Wi-Fi
@@ -31,6 +32,8 @@ the stock access point. Tags move between hubs when one goes away, but a tag can
 | Addon web panel | Works: tags, hubs, settings, log, image upload, test image, backup and import from a stock AP |
 | Electricity price chart | Works from a Nordpool sensor (same look as the stock AP's day-ahead content) |
 | QR code | Website, Wi-Fi, contact, phone, SMS, email, location, event or text; drawn once with a caption |
+| Mini-AP v3 as a hub | Works on one board: status screen, S3 and C6 updates over Wi-Fi from the Hubs tab. No installer yet |
+| Tag firmware | Update to the latest official firmware, force-install any official one, or upload a file |
 
 ## Installing the addon
 
@@ -57,6 +60,11 @@ C6 with a USB cable, and click **Install**:
 
 If the browser can't find the board, hold the **BOOT** button while plugging it in.
 
+**Mini-AP v3 (ESP32-S3 + C6 access point):** can be reflashed into a hub. There's no installer for it yet: the
+C6 gets the hub firmware's UART build, the S3 gets `firmware/s3-bridge/` (both by cable the first time; see
+`docs/PLAN.md`). It keeps the Wi-Fi login the stock access point had. After that, update both chips from the
+addon's Hubs tab. Back up both chips with `esptool read-flash` first if you may want the stock AP back.
+
 Pick a free 802.15.4 channel for each hub, away from Zigbee and Thread (channels 25 and 26 are often quiet).
 
 ## Known limitations
@@ -75,6 +83,7 @@ Pick a free 802.15.4 channel for each hub, away from Zigbee and Thread (channels
 - Project plan, findings and design notes: [`docs/PLAN.md`](docs/PLAN.md)
 - Hub firmware: the `host-link` branch of [ScuttleSE/OpenEPaperLink](https://github.com/ScuttleSE/OpenEPaperLink/tree/host-link)
   (`ARM_Tag_FW/OpenEPaperLink_esp32_C6_AP`)
+- S3 bridge firmware for S3 + C6 boards (Mini-AP v3): [`firmware/s3-bridge/`](firmware/s3-bridge)
 - `tools/hubtool.py`: talk to hubs directly, push images, or run a simulated hub
 - `tests/e2e_fake.sh`: end-to-end test with simulated hubs
 - Run the addon from source (Python 3.11+, aiohttp and Pillow):

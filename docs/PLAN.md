@@ -3,20 +3,45 @@
 Project writeup, plan and working notes, for agents and developers. Started 16 Nov 2026. The user-facing intro is
 `README.md` in the repo root.
 
-## Current state and how to continue (handoff, 18 Nov 2026)
+## Current state and how to continue (handoff, 10 Dec 2026)
 
-**Running now on real hardware** (both hubs on USB chargers, Wi-Fi only, installer firmware `2026.11.18-308c75f`):
-- **Hub 1** `oepl-hub-e7f4`, MAC `98:88:e0:70:e7:f4`, `192.168.50.133`, auto channel **26** (the user left it on auto).
-- **Hub 2** `oepl-hub-ec9c`, MAC `98:88:e0:72:ec:9c`, `192.168.50.109`, channel **25**.
-- **Addon** 0.9.0 installed in HA (`192.168.0.80`, API on port 80, `/api/hubs`, `/get_db`). It's the only client
-  of both hubs (**a hub takes one TCP client**; don't run `hubtool` against them while the addon runs). The stock AP
-  `192.168.50.205` is off, and its HA integration entry is disabled. The integration points at the addon.
-- **Tags** (all found the hubs by themselves about 20 min after the addon started): `8C73DAFFFE5D531B` 0x94 5.85"
-  BWRY, `7C31FAFFFE83FCB9` 0x94, `0000017C3F4F4119` 0x12 4.2" **"elpriser"** (content 27, electricity prices from
-  `sensor.nordpool_kwh_se4_sek_3_10_0`, every 15 min), `0000021A7E103B18` "fyrfack2", `0000021ECCFF3B14`
-  "fyrfack1", `0000021EEA023B12` "garden" (all 0x01 2.9").
+**Running now on real hardware:**
+- **Hub 1** `oepl-hub-e7f4`, MAC `98:88:e0:70:e7:f4`, `192.168.50.133`, auto channel **26** (C6, Wi-Fi).
+- **Hub 2** `oepl-hub-ec9c`, MAC `98:88:e0:72:ec:9c`, `192.168.50.109`, channel **25** (C6, Wi-Fi).
+- **Hub 3** `oepl-hub-fb98`, the user's **Mini-AP v3** (ESP32-S3 + C6), `192.168.50.205` (the address the stock AP
+  had: it *is* that board, now reflashed), radio MAC `404CCAFFFE421258`, channel 25. S3 runs `firmware/s3-bridge/`,
+  C6 runs the fork's UART build (`hub-uart.bin`, fork `308c75f`). Added to the addon by the user, reported working.
+  Stock firmware of both chips: `~/miniap-v3-backup/` on the dev PC (not in git), with `RESTORE.txt`.
+- **Addon** 0.10.6 in git (the user installs updates themselves; check which version runs before assuming).
+  It's the only client of all three hubs (**a hub takes one TCP client**; don't run `hubtool` against a hub while
+  the addon runs). The stock AP's HA integration entry is disabled; the integration points at the addon.
+- **Tags:** see the list from 18 Nov below; the user's own tags run their own firmware build (version 43 / 0x2b).
 
-**Done since 16 Nov** (details under the plan steps below): steps 1, 3, 5 and 6 checked on real boards.
+**Done 10 Dec** (details under "Ready-made two-chip option" in Hardware, and `addon/CHANGELOG.md`):
+- Addon 0.10.3: HA showed "no image" for tags with a static image. The integration only fetches
+  `/current/<MAC>.raw` after a `reports xfer complete` log line, so after an HA/addon restart static tags stayed empty.
+  The addon now sends that line per tag ~10 s after a websocket client connects ("image resync"), and writes the
+  raw file atomically before the log line.
+- Addon 0.10.4: tag settings dialog lists every official tag firmware with **Force install** (download + MD5 check).
+  Official versions are 0x29; the user's tags are 0x2b, so forcing would downgrade. 0x94 has no official firmware.
+- **Mini-AP v3 as a hub:** S3 bridge firmware (TCP ⇄ C6 UART, follows the 2 Mbaud switch, reuses the stock AP's
+  Wi-Fi login from NVS, mDNS `_oepl-hub._tcp` with TXT `model`/`fw`, Improv on UART0), status page on the ST7789
+  screen, HTTP on port 80: `GET /` status JSON, `POST /update/s3` (OTA with rollback), `POST /update/c6` (flashes
+  the C6 through its UART0). All tested on the board.
+- Addon 0.10.5/0.10.6: hub model on the Hubs tab (from the bridge's `GET /`), **Update S3 / Update C6** buttons.
+
+**Open / next ideas** (nothing in progress; ask the user what's next):
+1. Publish bridge builds (`oepl_s3_bridge.bin`, `hub-uart.bin`) in CI like the C6 hub builds, add the Mini-AP to the
+   browser installer, and let the addon fetch the newest build instead of a file picker.
+2. Bridge: the HTTP update endpoints have no authentication (LAN only). Consider a token from the addon.
+3. Bridge: RGB LED (GPIO48) unused; CC1101 sub-GHz module on the C6 untested with our build.
+4. Remove the local `addon/tagtypes/94.json`: upstream merged it (identical, checked 10 Dec). The user was asked
+   but didn't answer; the HA integration should now draw on 0x94 tags. Untested.
+5. Older items, still open: the 0.9.0 price chart on the real tag unconfirmed; the one host link drop on a
+   charger (cause unknown); faster failover (same channel / tag roaming); max sleep and quiet hours never seen on a
+   real tag; plan step 8 (easy install) and step 9.
+
+**Done 16–18 Nov** (details under the plan steps below): steps 1, 3, 5 and 6 checked on real boards.
 - Firmware fixes on the fork: ROM printf off USB, Wi-Fi/802.15.4 coex enabled, coex boost only around block bursts,
   Wi-Fi power save off, 1 s event-ACK wait over Wi-Fi, Improv scan while reconnecting, diag RPC `0xFE`.
 - Wi-Fi: 50/50 pushes over USB power, 49/50 on a charger (one host link drop, cause unknown; the host now
@@ -26,18 +51,6 @@ Project writeup, plan and working notes, for agents and developers. Started 16 N
   full-size preview, electricity price chart (port of the stock dayahead content, reading HA through the
   Supervisor), version in `/sysinfo`.
 
-**Open / next ideas** (nothing in progress; ask the user what's next):
-1. The user hasn't confirmed the 0.9.0 price chart on the real tag yet. Check the "elpriser" preview first
-   (`/api/preview/0000017C3F4F4119` on the addon). The real sensor's `raw_today` format worked with 0.8.2.
-2. The cause of the one host link drop on a charger is unknown. It needs a USB log run (debug build: console on USB,
-   Improv off, see step 4 notes) to catch it.
-3. Faster failover: test both hubs on the **same channel** (the tag then needs no scan), and see whether two radios
-   answering the same check-in confuses tags. The stock content mode 18 "Set Tag Config" has a "Tag Roaming"
-   option (the tag periodically scans for a stronger AP), which may also help. Not explored yet.
-4. Max sleep, quiet hours and "stop sleep" are ported (`_idle_requests`) but never seen working on a real tag.
-5. Upstream PR #638 (`94.json`) is still open, so the HA integration can't draw on 0x94 tags (the addon panel can).
-6. Plan step 8 (easy install for other users) and step 9 (later items).
-
 **User preferences:** short answers, one step at a time. Wants a realistic user experience with as few manual
 "fixes" as possible. For firmware: build and test locally, and push only when it works.
 
@@ -45,8 +58,12 @@ Project writeup, plan and working notes, for agents and developers. Started 16 N
 - **ESP-IDF:** `export IDF_TOOLS_PATH=$PWD/toolchain/.espressif; . toolchain/esp-idf/export.sh`, then
   `bash ../../../firmware/build.sh` in `upstream/ARM_Tag_FW/OpenEPaperLink_esp32_C6_AP`. `toolchain/` and
   `upstream/` (the fork clone, remote `upstream` = the official repo) are git-ignored.
-- **Network:** the dev PC is `192.168.0.3`. HA reaches it, and HA's requests come from `192.168.0.80`. The stock AP
-  is `192.168.50.205` (read-only use was allowed).
+- **Network:** the dev PC is `192.168.0.3`. HA reaches it, and HA's requests come from `192.168.0.80`.
+  `192.168.50.205` was the stock AP and is now the Mini-AP hub.
+- **S3 bridge:** `cd firmware/s3-bridge; idf.py build` (needs `install.sh esp32s3` once in the toolchain). Update
+  over Wi-Fi: `curl --data-binary @build/oepl_s3_bridge.bin http://HOST/update/s3`, C6: `--data-binary
+  @hub-uart.bin .../update/c6` (or the addon's Hubs tab). By cable: S3 port = CH340 `/dev/ttyUSB0`, C6 port =
+  its own USB-C `/dev/ttyACM0`. Screen font: `python3 gen_font.py DejaVuSansMono.ttf > main/font.h`.
 - **HA:** the addon now runs for real in the user's HA, with the stock AP entry disabled. Don't change HA yourself;
   ask the user. The addon reads HA states only through the Supervisor (`homeassistant_api`; the token is read from
   `/run/s6/container_environment/SUPERVISOR_TOKEN`).
