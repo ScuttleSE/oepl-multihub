@@ -270,9 +270,11 @@ class Server:
             return web.json_response({"error": "mac not found"}, status=404)
         try:
             fw = await self.run(self.core.tag_fw_available, mac)
+            official = await self.run(self.core.tag_fw_list)
         except (OSError, ValueError) as e:
-            return web.json_response({"current": t.ver, "available": None, "error": str(e)})
-        return web.json_response({"current": t.ver, "available": fw})
+            return web.json_response({"current": t.ver, "hwType": t.hwType, "available": None, "official": [],
+                                      "error": str(e)})
+        return web.json_response({"current": t.ver, "hwType": t.hwType, "available": fw, "official": official})
 
     async def api_tag_fw_update(self, request):
         form = await request.post()
@@ -283,7 +285,7 @@ class Server:
         if f is not None and hasattr(f, "file"):
             status, text = await self.run(self.core.tag_fw_update, mac, f.file.read(), os.path.basename(f.filename))
         else:
-            status, text = await self.run(self.core.tag_fw_update, mac)
+            status, text = await self.run(self.core.tag_fw_update, mac, None, "", form.get("name") or None)
         return web.Response(status=status, text=text)
 
     async def set_var(self, request):

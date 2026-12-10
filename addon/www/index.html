@@ -265,6 +265,10 @@
         <button class="flat" type="button" id="fwfile">Upload file</button>
         <input type="file" id="fwfileinput" accept=".bin" hidden>
       </div>
+      <div class="fw" id="fwforce" hidden>
+        <select id="fwofficial"></select>
+        <button class="flat" type="button" id="fwforcebtn">Force install</button>
+      </div>
     </div>
     <div class="buttons">
       <button class="flat" value="cancel" formnovalidate>Cancel</button>
@@ -576,6 +580,7 @@ async function openTagDialog(t) {
   dlgContent = f.content.value;
   $("#fwinfo").textContent = "Checking…";
   $("#fwupdate").hidden = true;
+  $("#fwforce").hidden = true;
   $("#tagdlg").returnValue = "";
   $("#tagdlg").showModal();
   try {
@@ -591,6 +596,12 @@ async function openTagDialog(t) {
     } else {
       $("#fwinfo").textContent = cur + (r.error ? `. Firmware list unavailable: ${r.error}` : ". No firmware known for this tag type.");
     }
+    if (r.official && r.official.length) {
+      const hw = (r.hwType || 0).toString(16).toUpperCase().padStart(2, "0");
+      setOptions($("#fwofficial"), r.official.map((o) => [o.name, `${o.name} (type ${o.hw}) v${o.version}`]),
+        (r.official.find((o) => o.hw === hw) || r.official[0]).name);
+      $("#fwforce").hidden = false;
+    }
   } catch (e) {
     $("#fwinfo").textContent = "Firmware info unavailable";
   }
@@ -604,6 +615,13 @@ $("#fwupdate").addEventListener("click", async () => {
   $("#tagdlg").close();
 });
 $("#fwfile").addEventListener("click", () => $("#fwfileinput").click());
+$("#fwforcebtn").addEventListener("click", async () => {
+  const name = $("#fwofficial").value;
+  if (!name || !confirm(`Install official firmware ${name} on this tag?\n\nOnly choose the firmware for this ` +
+    "tag's hardware. A wrong one will brick it. " + FW_WARNING)) return;
+  await post("api/tag_fw", { mac: dlgMac, name });
+  $("#tagdlg").close();
+});
 $("#fwfileinput").addEventListener("change", async (e) => {
   const file = e.target.files[0];
   e.target.value = "";

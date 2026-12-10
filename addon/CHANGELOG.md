@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.10.4
+
+- Tag settings: **Force install** any official OpenEPaperLink tag firmware from a list, also for tags whose type
+  has no official update (for example after flashing your own firmware). The addon downloads and checks it.
+
 ## 0.10.3
 
 - Home Assistant no longer shows "no image" for tags that keep the same image after a restart: when HA

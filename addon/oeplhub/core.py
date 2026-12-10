@@ -883,18 +883,34 @@ class Core:
             return None
         return {"name": e["type" + sfx], "version": int(e["version" + sfx], 16), "md5": e["md5" + sfx].lower()}
 
-    def tag_fw_update(self, mac, data=None, filename=""):
-        """Queue a tag firmware: the given file, or the newest one from the repo. Returns (status, text)."""
+    def tag_fw_list(self):
+        """Every official tag firmware: [{"hw", "name", "version", "md5"}], sorted by name."""
+        out = []
+        for hw, e in self._fw_info().items():
+            for k in e:
+                if k.startswith("type"):
+                    sfx = k[4:]
+                    if "version" + sfx in e and "md5" + sfx in e:
+                        out.append({"hw": hw, "name": e[k], "version": int(e["version" + sfx], 16),
+                                    "md5": e["md5" + sfx].lower()})
+        return sorted(out, key=lambda f: f["name"])
+
+    def tag_fw_update(self, mac, data=None, filename="", name=None):
+        """Queue a tag firmware: the given file, the official one called name, or the newest one for this tag.
+        Returns (status, text)."""
         t = self.db.get(mac)
         if t is None:
             return 400, "Error: mac not found"
         if data is None:
             try:
-                fw = self.tag_fw_available(mac)
+                if name:
+                    fw = next((f for f in self.tag_fw_list() if f["name"] == name), None)
+                else:
+                    fw = self.tag_fw_available(mac)
             except (OSError, ValueError) as e:
                 return 502, f"Error: firmware list: {e}"
             if fw is None:
-                return 404, f"Error: no firmware known for tag type {t.hwType:02X}"
+                return 404, f"Error: no firmware known for {name or f'tag type {t.hwType:02X}'}"
             repo = self.ap_config.get("repo") or "OpenEPaperLink/OpenEPaperLink"
             filename = f"{fw['name']}_{fw['version']:04X}.bin"
             try:
