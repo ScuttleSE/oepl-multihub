@@ -204,11 +204,12 @@ OEPL channel plan:
 - **Ready-made two-chip option:** an OEPL-style ESP32-S3 + ESP32-C6 AP board (Mini AP v3/v4 and similar). The S3 does
   Wi-Fi with its own radio, the C6 listens full time. It needs a bridge firmware for the S3 (not built yet).
   - **Chosen 10 Dec 2026 (user has a Mini-AP v3).** Plan, one step at a time:
-    - [ ] Confirm the pins on the real board. Schematic v1.4 (github.com/nlimper/Mini-AP-v3, `schematic/`) and
-      upstream env `OpenEPaperLink_Mini_AP_v4` agree on: S3 GPIO17 → C6 RX, S3 GPIO18 ← C6 TX (the radio link),
-      S3 GPIO47 → C6 EN (`AP_RESET`), S3 GPIO48 → C6 GPIO9 (boot, via R16), S3 GPIO19/20 ↔ C6 UART0 (flashing,
-      `C6_OTA_FLASHING`), LED GPIO16, ST7789 172×320 TFT. The C6 also has its own USB-C (GPIO12/13), so it can be
-      flashed directly. Read off the schematic image: check before trusting.
+    - [ ] Confirm the pins on the real board. Mini-AP **v3** uses upstream env `ESP32_S3_16_8_YELLOW_AP` (per the
+      Mini-AP-v3 getting-started guide; matches schematic v1.4): S3 GPIO17 → C6 RX, S3 GPIO18 ← C6 TX (the radio
+      link), S3 GPIO47 → C6 EN (`FLASHER_AP_RESET`), S3 GPIO21 → C6 GPIO9 (boot, `FLASHER_DEBUG_PROG`), S3 GPIO19/20
+      ↔ C6 UART0 (`FLASHER_DEBUG_TXD/RXD`, flashing with `C6_OTA_FLASHING`), LED GPIO16, WS2812 RGB LED GPIO48,
+      ST7789 172×320 TFT (MOSI 13, SCLK 12, CS 10, DC 11, RST 1, backlight via Q2 on GPIO14), CC1101 sub-GHz module
+      on the C6. The C6 also has its own USB-C (GPIO12/13), so it can be flashed directly.
     - [ ] C6: our firmware, UART variant, on the C6's link pins. Flash over its own USB-C.
     - [ ] S3 bridge firmware (ESP-IDF, in `firmware/`): Wi-Fi + Improv setup, mDNS like the C6 Wi-Fi build, one
       TCP client ⇄ UART byte pipe, follows the 2 Mbaud switch, C6 reset on request. Addon unchanged.
