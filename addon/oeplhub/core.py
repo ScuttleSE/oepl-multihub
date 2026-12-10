@@ -435,7 +435,6 @@ class Core:
 
     def _xfer_complete(self, hub, ev):
         mac = ev["mac"]
-        self.ws_log(f"{mac} reports xfer complete")
         with self.lock:
             q = self.queues.get(mac, [])
             head = q[0] if q else None
@@ -454,8 +453,10 @@ class Core:
                     if head.data_type in IMAGE_TYPES:
                         t.imgtype = head.data_type
                         if int(self.ap_config.get("preview", 1)):
-                            with open(os.path.join(self.current_dir, f"{mac}.raw"), "wb") as f:
+                            p = os.path.join(self.current_dir, f"{mac}.raw")
+                            with open(p + ".tmp", "wb") as f:
                                 f.write(head.data)
+                            os.replace(p + ".tmp", p)
                     if head.data_type == DATATYPE_COMMAND_DATA and head.arg == CMD_DO_DEEPSLEEP:
                         t.nextcheckin = NEVER
                 t.updatecount += 1
@@ -465,6 +466,7 @@ class Core:
                 self.db.dirty = True
             more = bool(q)
             self._save_queues()
+        self.ws_log(f"{mac} reports xfer complete")
         if replaced or more:
             self._announce(mac, only=hub)
         elif head is not None:

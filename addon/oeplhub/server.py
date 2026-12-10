@@ -64,14 +64,27 @@ class Server:
         await ws.prepare(request)
         self.clients.add(ws)
         self.core.ws_clients = len(self.clients)
+        resync = asyncio.ensure_future(self._resync_images(ws))
         try:
             async for msg in ws:
                 if msg.type == WSMsgType.ERROR:
                     break
         finally:
+            resync.cancel()
             self.clients.discard(ws)
             self.core.ws_clients = len(self.clients)
         return ws
+
+    async def _resync_images(self, ws, delay=10):
+        """The HA integration only fetches /current/<MAC>.raw after a 'reports xfer complete' log line, so after
+        an HA or addon restart a tag that keeps the same image shows no image. Tell a new client once per tag."""
+        await asyncio.sleep(delay)
+        for mac in list(self.core.db.tags):
+            if ws.closed:
+                return
+            if os.path.isfile(os.path.join(self.core.current_dir, f"{mac}.raw")):
+                await ws.send_str(json.dumps({"logMsg": f"{mac} reports xfer complete (image resync)"},
+                                             separators=(",", ":")))
 
     async def sys_loop(self):
         n = 0

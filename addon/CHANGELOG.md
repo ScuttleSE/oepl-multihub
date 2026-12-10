@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.3
+
+- Home Assistant no longer shows "no image" for tags that keep the same image after a restart: when HA
+  connects, the addon tells it to fetch every tag's current image. The current image file is now written before
+  HA is told about it.
+
 ## 0.10.2
 
 - The QR code fields now hide when another content type is chosen.
