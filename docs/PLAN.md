@@ -215,8 +215,15 @@ OEPL channel plan:
       `idf.py -B build-uart -D SDKCONFIG=sdkconfig.uart -D SDKCONFIG_DEFAULTS="sdkconfig.defaults" build`, merged to
       `hub-uart.bin`, erased and flashed over the C6's USB-C (`/dev/ttyACM0`). Stock backups of both chips (read twice,
       identical) are in `~/miniap-v3-backup/` with `RESTORE.txt` (not in git).
-    - [ ] S3 bridge firmware (ESP-IDF, in `firmware/`): Wi-Fi + Improv setup, mDNS like the C6 Wi-Fi build, one
+    - [x] S3 bridge firmware (ESP-IDF, in `firmware/`): Wi-Fi + Improv setup, mDNS like the C6 Wi-Fi build, one
       TCP client ⇄ UART byte pipe, follows the 2 Mbaud switch, C6 reset on request. Addon unchanged.
+      Done 10 Dec: `firmware/s3-bridge/` (IDF v5.5.5, `idf.py build`; needs `install.sh esp32s3` once). Snoops `FRM1`
+      → next `ACK>` from the C6 → 20 ms → 2 Mbaud; back to 115200 after 5 s without host bytes; a lone `RDY?` at
+      2 Mbaud resets the C6. NVS at 0x9000 like the stock AP, so its stored Wi-Fi login is reused (flash without
+      erasing; erase otadata 0xe000 once). Improv on UART0 (CH340 port). LED GPIO16 = host connected.
+      **Tested on the user's board:** boots as `oepl-hub-fb98`, 192.168.50.205; `hubtool.py monitor` link up, 0
+      retransmits/timeouts/bad frames; reconnect within 5 s and after the fallback both work.
+    - [ ] Add it to the addon as a third hub and check tag traffic through it.
     - [ ] Later: flash the C6 from the S3 (`C6_OTA_FLASHING` pins), status on the TFT and LED.
   RW612 and IW612 were looked at; IW612 rejected (companion chip, closed firmware). RW612 kept as a later option,
   see "RW612 notes" below.
