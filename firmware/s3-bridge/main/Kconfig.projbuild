@@ -1,0 +1,43 @@
+menu "OEPL S3 bridge"
+
+  config BRIDGE_C6_TX
+    int "S3 GPIO: TX to the C6"
+    default 17
+
+  config BRIDGE_C6_RX
+    int "S3 GPIO: RX from the C6"
+    default 18
+
+  config BRIDGE_C6_EN
+    int "S3 GPIO: C6 EN (reset)"
+    default 47
+
+  config BRIDGE_C6_BOOT
+    int "S3 GPIO: C6 GPIO9 (boot mode)"
+    default 21
+
+  config BRIDGE_LED
+    int "S3 GPIO: LED, on while the host is connected (-1: none)"
+    default 16
+
+  config BRIDGE_WIFI_SSID
+    string "Wi-Fi SSID (empty: use the one stored in NVS)"
+    default ""
+
+  config BRIDGE_WIFI_PASSWORD
+    string "Wi-Fi password"
+    default ""
+
+  config BRIDGE_HOSTNAME
+    string "Hostname (mDNS, empty: oepl-hub-xxxx)"
+    default ""
+
+  config BRIDGE_TCP_PORT
+    int "TCP port for the host"
+    default 6639
+
+  config BRIDGE_FW_VERSION
+    string "Version string reported by Improv"
+    default "dev"
+
+endmenu
