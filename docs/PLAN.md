@@ -224,6 +224,10 @@ OEPL channel plan:
       **Tested on the user's board:** boots as `oepl-hub-fb98`, 192.168.50.205; `hubtool.py monitor` link up, 0
       retransmits/timeouts/bad frames; reconnect within 5 s and after the fallback both work.
     - [ ] Add it to the addon as a third hub and check tag traffic through it.
+    - [x] Status page on the TFT (`main/display.c`, esp_lcd ST7789, fonts from `gen_font.py`): hub name, Wi-Fi +
+      RSSI, IP, addon connected, C6 link. Panel needs colour inversion on, RGB order, swap_xy + mirror X, row gap
+      34. `draw_bitmap` is asynchronous: wait for `on_color_trans_done` before reusing the line buffer.
+      Confirmed on the user's board 10 Dec.
     - [ ] Later: flash the C6 from the S3 (`C6_OTA_FLASHING` pins), status on the TFT and LED.
   RW612 and IW612 were looked at; IW612 rejected (companion chip, closed firmware). RW612 kept as a later option,
   see "RW612 notes" below.
