@@ -210,7 +210,11 @@ OEPL channel plan:
       ↔ C6 UART0 (`FLASHER_DEBUG_TXD/RXD`, flashing with `C6_OTA_FLASHING`), LED GPIO16, WS2812 RGB LED GPIO48,
       ST7789 172×320 TFT (MOSI 13, SCLK 12, CS 10, DC 11, RST 1, backlight via Q2 on GPIO14), CC1101 sub-GHz module
       on the C6. The C6 also has its own USB-C (GPIO12/13), so it can be flashed directly.
-    - [ ] C6: our firmware, UART variant, on the C6's link pins. Flash over its own USB-C.
+    - [x] C6: our firmware, UART variant, on the C6's link pins. Flash over its own USB-C.
+      Done 10 Dec: fork `308c75f`, `sdkconfig.defaults` only (profile Default = TX GPIO3 / RX GPIO2, host link UART),
+      `idf.py -B build-uart -D SDKCONFIG=sdkconfig.uart -D SDKCONFIG_DEFAULTS="sdkconfig.defaults" build`, merged to
+      `hub-uart.bin`, erased and flashed over the C6's USB-C (`/dev/ttyACM0`). Stock backups of both chips (read twice,
+      identical) are in `~/miniap-v3-backup/` with `RESTORE.txt` (not in git).
     - [ ] S3 bridge firmware (ESP-IDF, in `firmware/`): Wi-Fi + Improv setup, mDNS like the C6 Wi-Fi build, one
       TCP client ⇄ UART byte pipe, follows the 2 Mbaud switch, C6 reset on request. Addon unchanged.
     - [ ] Later: flash the C6 from the S3 (`C6_OTA_FLASHING` pins), status on the TFT and LED.
