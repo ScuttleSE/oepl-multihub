@@ -203,6 +203,16 @@ OEPL channel plan:
   - The addon doesn't change. It's the same byte stream, but the bridge must handle the 2 Mbaud switch.
 - **Ready-made two-chip option:** an OEPL-style ESP32-S3 + ESP32-C6 AP board (Mini AP v3/v4 and similar). The S3 does
   Wi-Fi with its own radio, the C6 listens full time. It needs a bridge firmware for the S3 (not built yet).
+  - **Chosen 10 Dec 2026 (user has a Mini-AP v3).** Plan, one step at a time:
+    - [ ] Confirm the pins on the real board. Schematic v1.4 (github.com/nlimper/Mini-AP-v3, `schematic/`) and
+      upstream env `OpenEPaperLink_Mini_AP_v4` agree on: S3 GPIO17 → C6 RX, S3 GPIO18 ← C6 TX (the radio link),
+      S3 GPIO47 → C6 EN (`AP_RESET`), S3 GPIO48 → C6 GPIO9 (boot, via R16), S3 GPIO19/20 ↔ C6 UART0 (flashing,
+      `C6_OTA_FLASHING`), LED GPIO16, ST7789 172×320 TFT. The C6 also has its own USB-C (GPIO12/13), so it can be
+      flashed directly. Read off the schematic image: check before trusting.
+    - [ ] C6: our firmware, UART variant, on the C6's link pins. Flash over its own USB-C.
+    - [ ] S3 bridge firmware (ESP-IDF, in `firmware/`): Wi-Fi + Improv setup, mDNS like the C6 Wi-Fi build, one
+      TCP client ⇄ UART byte pipe, follows the 2 Mbaud switch, C6 reset on request. Addon unchanged.
+    - [ ] Later: flash the C6 from the S3 (`C6_OTA_FLASHING` pins), status on the TFT and LED.
   RW612 and IW612 were looked at; IW612 rejected (companion chip, closed firmware). RW612 kept as a later option,
   see "RW612 notes" below.
   Off-the-shelf version: **Espressif ESP Thread Border Router / Zigbee Gateway board** (ESP32-S3 + ESP32-H2, UART,
