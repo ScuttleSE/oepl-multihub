@@ -11,3 +11,17 @@ bool bridgeWifiScanStart(void);  // pauses reconnecting while it scans; false if
 void bridgeWifiScanDone(void);
 uint8_t bridgeWifiLastReason(void);  // reason of the last disconnect (wifi_err_reason_t), 0 if none
 void improvStart(void);
+void displayStart(void);
+
+typedef struct {
+    char hostname[32];
+    char ssid[33];
+    char ip[16];
+    char hostIp[16];  // the connected host, "" if none
+    int rssi;
+    bool wifiUp;
+    bool fast;  // C6 link at 2 Mbaud (protocol v2)
+    uint64_t bytesToC6, bytesFromC6;
+} bridge_status_t;
+
+void bridgeStatus(bridge_status_t *st);

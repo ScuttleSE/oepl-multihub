@@ -38,6 +38,8 @@ static const char *TAG = "BRIDGE";
 
 static SemaphoreHandle_t clientMutex;
 static int clientSock = -1;
+static char clientIp[16] = "";
+static volatile uint64_t bytesToC6 = 0, bytesFromC6 = 0;
 
 static SemaphoreHandle_t uartMutex;
 static volatile bool fast = false;           // the UART is at 2 Mbaud
@@ -100,6 +102,7 @@ static void c6_rx_task(void *arg) {
     for (;;) {
         const int n = uart_read_bytes(C6_UART, buf, sizeof(buf), pdMS_TO_TICKS(5));
         if (n <= 0) continue;
+        bytesFromC6 += n;
         sendToHost(buf, n);
         if (!frm1Sent) continue;
         for (int i = 0; i < n; i++) {
@@ -156,6 +159,7 @@ static void client_rx_task(void *arg) {
         }
         if (n == 4 && memcmp(buf, "FRM1", 4) == 0 && !fast) frm1Sent = true;
         lastHostByteUs = esp_timer_get_time();
+        bytesToC6 += n;
         xSemaphoreTake(uartMutex, portMAX_DELAY);
         uart_write_bytes(C6_UART, buf, n);
         xSemaphoreGive(uartMutex);
@@ -164,6 +168,7 @@ static void client_rx_task(void *arg) {
     if (clientSock == sock) {
         close(sock);
         clientSock = -1;
+        clientIp[0] = 0;
         setLed(0);
         ESP_LOGW(TAG, "host disconnected");
     }
@@ -199,6 +204,7 @@ static void server_task(void *arg) {
         inet_ntoa_r(peer.sin_addr, ip, sizeof(ip));
         ESP_LOGW(TAG, "host connected from %s", ip);
         setClient(sock);
+        strlcpy(clientIp, ip, sizeof(clientIp));
         xTaskCreate(client_rx_task, "host_rx", 4096, (void *) sock, 12, NULL);
     }
 }
@@ -322,6 +328,22 @@ bool bridgeWifiIp(char *buf, size_t len) {
 
 // --- start --------------------------------------------------------------------------------------------
 
+void bridgeStatus(bridge_status_t *st) {
+    memset(st, 0, sizeof(*st));
+    bridgeHostname(st->hostname, sizeof(st->hostname));
+    wifi_config_t wc;
+    if (esp_wifi_get_config(WIFI_IF_STA, &wc) == ESP_OK) strlcpy(st->ssid, (const char *) wc.sta.ssid, sizeof(st->ssid));
+    st->wifiUp = bridgeWifiIp(st->ip, sizeof(st->ip));
+    wifi_ap_record_t ap;
+    if (st->wifiUp && esp_wifi_sta_get_ap_info(&ap) == ESP_OK) st->rssi = ap.rssi;
+    xSemaphoreTake(clientMutex, portMAX_DELAY);
+    strlcpy(st->hostIp, clientIp, sizeof(st->hostIp));
+    xSemaphoreGive(clientMutex);
+    st->fast = fast;
+    st->bytesToC6 = bytesToC6;
+    st->bytesFromC6 = bytesFromC6;
+}
+
 void app_main(void) {
     esp_err_t err = nvs_flash_init();
     if (err == ESP_ERR_NVS_NO_FREE_PAGES || err == ESP_ERR_NVS_NEW_VERSION_FOUND) {
@@ -344,5 +366,6 @@ void app_main(void) {
 
     wifiStart();
     improvStart();
+    displayStart();
     xTaskCreate(server_task, "host_srv", 4096, NULL, 10, NULL);
 }

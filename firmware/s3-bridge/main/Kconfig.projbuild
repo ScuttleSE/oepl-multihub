@@ -40,4 +40,48 @@ menu "OEPL S3 bridge"
     string "Version string reported by Improv"
     default "dev"
 
+  config BRIDGE_TFT
+    bool "ST7789 status screen (Mini-AP v3: 172x320)"
+    default y
+
+  config BRIDGE_TFT_MOSI
+    depends on BRIDGE_TFT
+    int "Screen MOSI"
+    default 13
+
+  config BRIDGE_TFT_SCLK
+    depends on BRIDGE_TFT
+    int "Screen SCLK"
+    default 12
+
+  config BRIDGE_TFT_CS
+    depends on BRIDGE_TFT
+    int "Screen CS"
+    default 10
+
+  config BRIDGE_TFT_DC
+    depends on BRIDGE_TFT
+    int "Screen DC"
+    default 11
+
+  config BRIDGE_TFT_RST
+    depends on BRIDGE_TFT
+    int "Screen RST"
+    default 1
+
+  config BRIDGE_TFT_BL
+    depends on BRIDGE_TFT
+    int "Screen backlight"
+    default 14
+
+  config BRIDGE_TFT_INVERT
+    depends on BRIDGE_TFT
+    bool "Invert colours"
+    default n
+
+  config BRIDGE_TFT_FLIP
+    depends on BRIDGE_TFT
+    bool "Turn the picture 180 degrees"
+    default n
+
 endmenu
