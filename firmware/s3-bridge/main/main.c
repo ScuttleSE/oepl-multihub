@@ -42,6 +42,7 @@ static char clientIp[16] = "";
 static volatile uint64_t bytesToC6 = 0, bytesFromC6 = 0;
 
 static SemaphoreHandle_t uartMutex;
+static volatile bool c6Held = false;          // the C6 is being flashed
 static volatile bool fast = false;           // the UART is at 2 Mbaud
 static volatile bool frm1Sent = false;       // the host sent FRM1: the next ACK> from the C6 switches
 static volatile int64_t lastHostByteUs = 0;  // for following the C6's fallback to ASCII
@@ -151,6 +152,7 @@ static void client_rx_task(void *arg) {
     for (;;) {
         const int n = recv(sock, buf, sizeof(buf), 0);
         if (n <= 0) break;
+        if (c6Held) continue;
         // The ASCII commands come alone: the host waits for each answer
         if (n == 4 && memcmp(buf, "RDY?", 4) == 0 && fast) {
             resetC6();
@@ -192,6 +194,10 @@ static void server_task(void *arg) {
         socklen_t plen = sizeof(peer);
         const int sock = accept(srv, (struct sockaddr *) &peer, &plen);
         if (sock < 0) continue;
+        if (c6Held) {  // the C6 is being flashed
+            close(sock);
+            continue;
+        }
         setsockopt(sock, IPPROTO_TCP, TCP_NODELAY, &one, sizeof(one));
         setsockopt(sock, SOL_SOCKET, SO_KEEPALIVE, &one, sizeof(one));
         const int idle = 5, intvl = 2, cnt = 3;
@@ -325,6 +331,19 @@ bool bridgeWifiIp(char *buf, size_t len) {
         snprintf(buf, len, IPSTR, IP2STR(&ip.ip));
     }
     return true;
+}
+
+void bridgeC6Hold(void) {
+    c6Held = true;
+    setClient(-1);
+}
+
+void bridgeC6Restart(void) {
+    gpio_config_t io = {.pin_bit_mask = (1ULL << CONFIG_BRIDGE_C6_EN) | (1ULL << CONFIG_BRIDGE_C6_BOOT),
+                        .mode = GPIO_MODE_OUTPUT};
+    gpio_config(&io);
+    resetC6();
+    c6Held = false;
 }
 
 // --- start --------------------------------------------------------------------------------------------

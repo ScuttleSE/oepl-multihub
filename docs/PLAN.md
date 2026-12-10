@@ -233,7 +233,10 @@ OEPL channel plan:
       60 s is rolled back. Tested 10 Dec: 8 s over Wi-Fi, addon reconnects by itself; junk rejected.
     - [x] Hub models in the addon (0.10.5): `hub_model()` reads the bridge's `GET /` (`model`), else C6 Wi-Fi / USB
       from the address. mDNS TXT `model`, `fw` on the bridge too.
-    - [ ] `POST /update/c6`: flash the C6 from the S3 (UART0 on S3 GPIO19/20, boot GPIO21, EN GPIO47).
+    - [x] `POST /update/c6`: flash the C6 from the S3 (esp-serial-flasher, UART2: S3 **RX GPIO19, TX GPIO20** (the
+      stock env's DEBUG_TXD/RXD names are from the C6's side), boot GPIO21, EN GPIO47; ROM loader, 460800, MD5
+      verify). Body = merged image for offset 0 (`hub-uart.bin`). Drops the host while flashing, then resets the C6.
+      Tested 10 Dec: 14 s over Wi-Fi, addon reconnects. A bad first block is rejected before the C6 is touched.
     - [ ] Update buttons in the addon's Hubs tab.
   RW612 and IW612 were looked at; IW612 rejected (companion chip, closed firmware). RW612 kept as a later option,
   see "RW612 notes" below.

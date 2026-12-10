@@ -16,6 +16,14 @@ menu "OEPL S3 bridge"
     int "S3 GPIO: C6 GPIO9 (boot mode)"
     default 21
 
+  config BRIDGE_C6_PROG_TX
+    int "S3 GPIO: TX to the C6's UART0 (flashing)"
+    default 20
+
+  config BRIDGE_C6_PROG_RX
+    int "S3 GPIO: RX from the C6's UART0 (flashing)"
+    default 19
+
   config BRIDGE_LED
     int "S3 GPIO: LED, on while the host is connected (-1: none)"
     default 16

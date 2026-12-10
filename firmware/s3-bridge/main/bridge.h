@@ -13,6 +13,8 @@ uint8_t bridgeWifiLastReason(void);  // reason of the last disconnect (wifi_err_
 void improvStart(void);
 void displayStart(void);
 void otaStart(void);
+void bridgeC6Hold(void);     // before flashing the C6: drop the host and stop using the C6 link
+void bridgeC6Restart(void);  // after: reset the C6 into its firmware, link back to 115200
 
 typedef struct {
     char hostname[32];
