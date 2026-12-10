@@ -11,6 +11,7 @@
 #include "esp_timer.h"
 #include "esp_wifi.h"
 #include "freertos/FreeRTOS.h"
+#include "freertos/semphr.h"
 #include "freertos/task.h"
 #include "bridge.h"
 #include "font.h"
@@ -33,6 +34,19 @@ static const char *TAG = "TFT";
 
 static esp_lcd_panel_handle_t panel;
 static uint16_t line[W * 32];  // one text line at a time, big enough for font_big
+static SemaphoreHandle_t flushed;  // the SPI transfer of `line` is done: it may be reused
+
+static bool on_flushed(esp_lcd_panel_io_handle_t io, esp_lcd_panel_io_event_data_t *e, void *ctx) {
+    BaseType_t woken = pdFALSE;
+    xSemaphoreGiveFromISR(flushed, &woken);
+    return woken == pdTRUE;
+}
+
+// draw_bitmap only queues the transfer; wait for it before touching `line` again
+static void blit(int y0, int y1) {
+    esp_lcd_panel_draw_bitmap(panel, 0, y0, W, y1, line);
+    xSemaphoreTake(flushed, portMAX_DELAY);
+}
 
 static uint16_t blend(uint16_t fg, uint16_t bg, uint8_t a) {  // a: 0..15
     const int r = (((fg >> 11) & 31) * a + ((bg >> 11) & 31) * (15 - a)) / 15;
@@ -63,13 +77,13 @@ static void row(int *y, const font_t *f, int gap, const char *label, const char 
     memset(line, 0, W * f->h * 2);
     if (label) text(&font_small, PAD, label, C_DIM);
     text(f, label ? VALUE_X : PAD, value, colour);
-    esp_lcd_panel_draw_bitmap(panel, 0, *y, W, *y + f->h, line);
+    blit(*y, *y + f->h);
     *y += f->h + gap;
 }
 
 static void clear(int y0, int y1) {
     memset(line, 0, sizeof(line));
-    for (int y = y0; y < y1; y += 32) esp_lcd_panel_draw_bitmap(panel, 0, y, W, y + 32 < y1 ? y + 32 : y1, line);
+    for (int y = y0; y < y1; y += 32) blit(y, y + 32 < y1 ? y + 32 : y1);
 }
 
 static void draw(void) {
@@ -101,6 +115,7 @@ static void tft_task(void *arg) {
 }
 
 void displayStart(void) {
+    flushed = xSemaphoreCreateBinary();
     const gpio_config_t bl = {.pin_bit_mask = 1ULL << CONFIG_BRIDGE_TFT_BL, .mode = GPIO_MODE_OUTPUT};
     gpio_config(&bl);
     gpio_set_level(CONFIG_BRIDGE_TFT_BL, 0);
@@ -115,7 +130,8 @@ void displayStart(void) {
     esp_lcd_panel_io_handle_t io;
     const esp_lcd_panel_io_spi_config_t iocfg = {.dc_gpio_num = CONFIG_BRIDGE_TFT_DC, .cs_gpio_num = CONFIG_BRIDGE_TFT_CS,
                                                  .pclk_hz = 40 * 1000 * 1000, .lcd_cmd_bits = 8, .lcd_param_bits = 8,
-                                                 .spi_mode = 0, .trans_queue_depth = 4};
+                                                 .spi_mode = 0, .trans_queue_depth = 4,
+                                                 .on_color_trans_done = on_flushed};
     ESP_ERROR_CHECK(esp_lcd_new_panel_io_spi((esp_lcd_spi_bus_handle_t) SPI2_HOST, &iocfg, &io));
     const esp_lcd_panel_dev_config_t pcfg = {.reset_gpio_num = CONFIG_BRIDGE_TFT_RST,
                                              .rgb_ele_order = LCD_RGB_ELEMENT_ORDER_RGB, .bits_per_pixel = 16};
@@ -125,14 +141,14 @@ void displayStart(void) {
 #if CONFIG_BRIDGE_TFT_INVERT
     esp_lcd_panel_invert_color(panel, true);
 #endif
-    // landscape: the panel shows 172 of the controller's 240 RAM rows; mirrored, they start 68 rows in
+    // landscape: the panel shows 172 of the controller's 240 RAM rows; starting 34 rows in
     esp_lcd_panel_swap_xy(panel, true);
 #if CONFIG_BRIDGE_TFT_FLIP
     esp_lcd_panel_mirror(panel, false, true);
 #else
     esp_lcd_panel_mirror(panel, true, false);
 #endif
-    esp_lcd_panel_set_gap(panel, 0, 68);
+    esp_lcd_panel_set_gap(panel, 0, 34);
     esp_lcd_panel_disp_on_off(panel, true);
     xTaskCreate(tft_task, "tft", 4096, NULL, 3, NULL);
 }
