@@ -72,6 +72,26 @@ class Hub:
     channel: int
     link: HubLink = None
     preloaded: dict = field(default_factory=dict)  # dataVer -> time sent to the cache
+    model: str = ""
+    board: dict = field(default_factory=dict)  # a bridge board's GET / (model, firmware, ...), {} if none
+
+
+def hub_model(spec):
+    """What kind of hub this is, from its address, and for Wi-Fi hubs from GET / on port 80: an S3 bridge board
+    answers with JSON that names its model; a C6 with its own Wi-Fi has no web server. Returns (model, board)."""
+    if spec.startswith("/dev/"):
+        return "ESP32-C6 (USB)", {}
+    if spec.startswith("uart:"):
+        return "Radio on a serial port", {}
+    host = spec.rpartition(":")[0] if ":" in spec else spec
+    try:
+        with urllib.request.urlopen(f"http://{host}/", timeout=3) as r:
+            board = json.load(r)
+        if isinstance(board, dict) and board.get("model"):
+            return f"{board['model']} (ESP32-S3 + C6)", board
+    except (OSError, ValueError):
+        pass
+    return "ESP32-C6 (Wi-Fi)", {}
 
 
 def now() -> int:
@@ -308,6 +328,7 @@ class Core:
             self.ws_err(f"{hub.name} offline")
             return
         hub.preloaded.clear()
+        hub.model, hub.board = hub_model(hub.spec)
         try:
             link.set_config(channel=hub.channel or v2.CFG_UNCHANGED_U8,
                             led=int(self.ap_config.get("led", 127)) & 0xFF)
@@ -1046,6 +1067,6 @@ class Core:
             st = h.link.status if h.link.up else {}
             out.append({"name": h.name, "spec": h.spec, "up": h.link.up, "channel": st.get("channel", h.channel),
                         "mac": v2.mac_str(h.link.hello["mac"]) if h.link.hello else "",
-                        "fw": h.link.hello.get("fwVersion", 0), "status": st, "stats": dict(h.link.stats),
+                        "fw": h.link.hello.get("fwVersion", 0), "model": h.model, "board": h.board, "status": st, "stats": dict(h.link.stats),
                         "tags": sum(1 for t in self.db.tags.values() if t.hub == h.name)})
         return out

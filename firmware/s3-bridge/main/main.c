@@ -276,7 +276,8 @@ static void wifiStart(void) {
     if (mdns_init() == ESP_OK) {
         mdns_hostname_set(name);
         mdns_instance_name_set("OpenEPaperLink hub");
-        mdns_service_add(NULL, "_oepl-hub", "_tcp", CONFIG_BRIDGE_TCP_PORT, NULL, 0);
+        mdns_txt_item_t txt[] = {{"model", CONFIG_BRIDGE_MODEL}, {"fw", CONFIG_BRIDGE_FW_VERSION}};
+        mdns_service_add(NULL, "_oepl-hub", "_tcp", CONFIG_BRIDGE_TCP_PORT, txt, 2);
     }
     ESP_LOGW(TAG, "hub %s, TCP port %d", name, CONFIG_BRIDGE_TCP_PORT);
 }
@@ -367,5 +368,6 @@ void app_main(void) {
     wifiStart();
     improvStart();
     displayStart();
+    otaStart();
     xTaskCreate(server_task, "host_srv", 4096, NULL, 10, NULL);
 }

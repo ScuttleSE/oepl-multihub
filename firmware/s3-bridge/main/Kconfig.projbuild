@@ -36,6 +36,10 @@ menu "OEPL S3 bridge"
     int "TCP port for the host"
     default 6639
 
+  config BRIDGE_MODEL
+    string "Board model, shown in the addon"
+    default "Mini-AP v3"
+
   config BRIDGE_FW_VERSION
     string "Version string reported by Improv"
     default "dev"

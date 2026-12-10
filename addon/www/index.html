@@ -810,11 +810,13 @@ async function loadVars() {
 function hubCard(h) {
   const s = h.status || {};
   const rows = [
+    ["Model", esc(h.model || "—")],
     ["Address", esc(h.spec)],
     ["Channel", h.channel || "—"],
     ["Tags on this hub", h.tags ?? 0],
     ["Radio MAC", h.mac || "—"],
     ["Firmware", h.fw != null ? "0x" + h.fw.toString(16) : "—"],
+    ...(h.board && h.board.fw ? [["Bridge firmware", esc(h.board.fw)]] : []),
     ["Uptime", s.uptimeMs != null ? dur(Math.round(s.uptimeMs / 1000)) : "—"],
     ["TX power", s.txPowerDbm != null ? s.txPowerDbm + " dBm" : "—"],
     ["Pending on the hub", s.pending ?? "—"],

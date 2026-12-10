@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.10.5
+
+- Hubs tab: each hub shows its model: ESP32-C6 (Wi-Fi), ESP32-C6 (USB), or a board like the Mini-AP v3
+  (ESP32-S3 + C6) with its bridge firmware version.
+
 ## 0.10.4
 
 - Tag settings: **Force install** any official OpenEPaperLink tag firmware from a list, also for tags whose type

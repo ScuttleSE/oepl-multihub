@@ -12,6 +12,7 @@ void bridgeWifiScanDone(void);
 uint8_t bridgeWifiLastReason(void);  // reason of the last disconnect (wifi_err_reason_t), 0 if none
 void improvStart(void);
 void displayStart(void);
+void otaStart(void);
 
 typedef struct {
     char hostname[32];

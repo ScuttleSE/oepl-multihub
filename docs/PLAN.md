@@ -228,7 +228,13 @@ OEPL channel plan:
       RSSI, IP, addon connected, C6 link. Panel needs colour inversion on, RGB order, swap_xy + mirror X, row gap
       34. `draw_bitmap` is asynchronous: wait for `on_color_trans_done` before reusing the line buffer.
       Confirmed on the user's board 10 Dec.
-    - [ ] Later: flash the C6 from the S3 (`C6_OTA_FLASHING` pins), status on the TFT and LED.
+    - [x] S3 updates over Wi-Fi (`main/ota.c`, port 80): `GET /` JSON status (model, fw, slot, ...),
+      `POST /update/s3` with the .bin → other OTA slot → reboot. Rollback on: a new image that gets no Wi-Fi within
+      60 s is rolled back. Tested 10 Dec: 8 s over Wi-Fi, addon reconnects by itself; junk rejected.
+    - [x] Hub models in the addon (0.10.5): `hub_model()` reads the bridge's `GET /` (`model`), else C6 Wi-Fi / USB
+      from the address. mDNS TXT `model`, `fw` on the bridge too.
+    - [ ] `POST /update/c6`: flash the C6 from the S3 (UART0 on S3 GPIO19/20, boot GPIO21, EN GPIO47).
+    - [ ] Update buttons in the addon's Hubs tab.
   RW612 and IW612 were looked at; IW612 rejected (companion chip, closed firmware). RW612 kept as a later option,
   see "RW612 notes" below.
   Off-the-shelf version: **Espressif ESP Thread Border Router / Zigbee Gateway board** (ESP32-S3 + ESP32-H2, UART,
