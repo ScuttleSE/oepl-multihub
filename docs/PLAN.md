@@ -223,7 +223,7 @@ OEPL channel plan:
       erasing; erase otadata 0xe000 once). Improv on UART0 (CH340 port). LED GPIO16 = host connected.
       **Tested on the user's board:** boots as `oepl-hub-fb98`, 192.168.50.205; `hubtool.py monitor` link up, 0
       retransmits/timeouts/bad frames; reconnect within 5 s and after the fallback both work.
-    - [ ] Add it to the addon as a third hub and check tag traffic through it.
+    - [x] Add it to the addon as a third hub and check tag traffic through it. User reports it working (10 Dec).
     - [x] Status page on the TFT (`main/display.c`, esp_lcd ST7789, fonts from `gen_font.py`): hub name, Wi-Fi +
       RSSI, IP, addon connected, C6 link. Panel needs colour inversion on, RGB order, swap_xy + mirror X, row gap
       34. `draw_bitmap` is asynchronous: wait for `on_color_trans_done` before reusing the line buffer.
