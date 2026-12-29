@@ -12,7 +12,7 @@ Project writeup, plan and working notes, for agents and developers. Started 16 N
   had: it *is* that board, now reflashed), radio MAC `404CCAFFFE421258`, channel 25. S3 runs `firmware/s3-bridge/`,
   C6 runs the fork's UART build (`hub-uart.bin`, fork `308c75f`). Added to the addon by the user, reported working.
   Stock firmware of both chips: `~/miniap-v3-backup/` on the dev PC (not in git), with `RESTORE.txt`.
-- **Addon** 0.10.6 in git (the user installs updates themselves; check which version runs before assuming).
+- **Addon** 0.10.7 in git (the user installs updates themselves; check which version runs before assuming).
   It's the only client of all three hubs (**a hub takes one TCP client**; don't run `hubtool` against a hub while
   the addon runs). The stock AP's HA integration entry is disabled; the integration points at the addon.
 - **Tags:** see the list from 18 Nov below; the user's own tags run their own firmware build (version 43 / 0x2b).
@@ -507,6 +507,9 @@ OEPL channel plan:
          `sleeptime2` minus 2 during quiet hours. Like the stock AP, this is skipped while websocket clients are
          connected and `stopsleep` is 1, and the HA integration is a websocket client. So with defaults, tags
          don't get long sleeps while HA is connected.
+       - Per-tag check-in interval (0.10.7, 29 Dec): `maxsleep` in the tag record (minutes, 0 = global setting),
+         set in the tag dialog via `/save_cfg`. It overrides the global `maxsleep` and `stopsleep`; quiet hours
+         and an earlier `nextupdate` still win. Checked with a stubbed core and the simulated hubs, not yet on a real tag.
        - `/jsonupload` (content mode 19): `oeplhub/jsondraw.py` renders the elements with Pillow (text, textbox,
          box, rbox, line, triangle, circle, image, rotate). VLW fonts and Signika-SB.ttf are downloaded from
          upstream `ESP32_AP-Flasher/data/fonts` into `data/fonts` on first use (not vendored, for licensing).

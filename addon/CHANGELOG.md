@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.7
+
+- Tag settings: **Check-in interval** for each tag, from about every minute to 12 hours. It overrides the global
+  maximum sleep and also works while Home Assistant is connected. New images can take that long to show.
+- Settings: "Stop sleeping when nothing is pending" is now called "Keep tags awake while Home Assistant or this panel
+  is connected", which is what it does.
+
 ## 0.10.6
 
 - Hubs tab: **Update S3** and **Update C6** buttons on bridge boards (Mini-AP v3). Pick a firmware file and the

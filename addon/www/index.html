@@ -165,7 +165,7 @@
         <label><span>Name of this access point</span><input name="alias"></label>
         <label><span>Maximum sleep between check-ins when nothing is pending (minutes)</span>
           <input name="maxsleep" type="number" min="0" max="255"></label>
-        <label><span>Stop sleeping when nothing is pending</span>
+        <label><span>Keep tags awake while Home Assistant or this panel is connected</span>
           <select name="stopsleep"><option value="0">Off</option><option value="1">On</option></select></label>
         <label><span>Keep a preview of the current image</span>
           <select name="preview"><option value="0">Off</option><option value="1">On</option></select></label>
@@ -241,6 +241,9 @@
       <label><span>Invert colours</span>
         <select name="invert"><option value="0">Off</option><option value="1">On</option></select></label>
       <p class="small muted" style="margin:0">Rotation and inversion apply to the next image.</p>
+      <label><span>Check-in interval</span><select name="maxsleep"></select></label>
+      <p class="small muted" style="margin:0">Longer saves battery, but new images can take that long to show. Changes
+        apply from the tag's next check-in.</p>
       <label><span>Content</span>
         <select name="content"><option value="images">Images (uploads, Home Assistant)</option>
           <option value="27">Electricity prices (Nordpool sensor)</option>
@@ -554,6 +557,9 @@ async function openTagDialog(t) {
   $("#tagdlg-title").textContent = t.alias || t.mac;
   f.alias.value = t.alias || "";
   f.invert.value = String(t.invert || 0);
+  setOptions(f.maxsleep, [[0, "Default (from Settings)"], [1, "About every minute"],
+    ...[5, 10, 15, 30].map((m) => [m, m + " minutes"]), [60, "1 hour"],
+    ...[2, 4, 6, 12].map((h) => [h * 60, h + " hours"])], t.maxsleep || 0);
   const tt = await tagType(t.hwType);
   const square = tt && tt.width === tt.height;
   setOptions(f.rotate, [0, 1, 2, 3].filter((i) => i === 0 || i === 2 || square).map((i) => [i, i * 90 + " degrees"]), t.rotate || 0);
@@ -681,7 +687,8 @@ $("#tagform").qrkind.addEventListener("change", (e) => qrInputs(e.target.value, 
 $("#tagdlg").addEventListener("close", () => {
   if ($("#tagdlg").returnValue !== "save") return;
   const f = $("#tagform");
-  const fields = { mac: dlgMac, alias: f.alias.value, rotate: f.rotate.value, lut: f.lut.value, invert: f.invert.value };
+  const fields = { mac: dlgMac, alias: f.alias.value, rotate: f.rotate.value, lut: f.lut.value, invert: f.invert.value,
+    maxsleep: f.maxsleep.value };
   if (f.content.value === "27") {
     if (!f.entity.value) return toast("Choose a price sensor");
     fields.contentmode = 27;

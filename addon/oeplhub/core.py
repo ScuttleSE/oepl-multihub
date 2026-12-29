@@ -33,6 +33,7 @@ CMD_DO_REBOOT, CMD_DO_SCAN, CMD_DO_RESET_SETTINGS, CMD_DO_DEEPSLEEP, CMD_DO_LEDF
 WAKEUP_REASON_FIRSTBOOT = 0xFC
 MAX_XFER_ATTEMPTS = 20
 PRELOAD_AGAIN_S = 600
+MAX_TAG_SLEEP = 720  # minutes; "purge" removes tags not seen for 24 h
 
 AUTO_CHANNELS = (26, 25, 20, 15, 11)  # radio firmware channels; Zigbee and Thread usually sit low
 
@@ -210,14 +211,14 @@ class Core:
     def _idle_requests(self):
         """prepareIdleReq: shortly before a tag's check-in with nothing queued, tell it how long to sleep."""
         ts = now()
-        maxsleep = int(self.ap_config.get("maxsleep", 10))
-        if self.ws_clients and int(self.ap_config.get("stopsleep", 1)) == 1:
-            return
         sleeping = self.is_sleeping()
         todo = []
         with self.lock:
             for t in list(self.db.tags.values()):
                 if not (ts - 10 < t.nextcheckin < ts + 30) or t.pending_idle or self.queues.get(t.mac):
+                    continue
+                maxsleep = self.sleep_limit(t)
+                if maxsleep == 0:
                     continue
                 minutes = min((t.nextupdate - ts) // 60, maxsleep)
                 if sleeping:
@@ -227,8 +228,8 @@ class Core:
                 minutes = min(minutes, 0x7FFF)
                 t.pending_idle = minutes * 60
                 t.nextcheckin = ts + t.pending_idle
-                todo.append((t.mac, minutes))
-        for mac, minutes in todo:
+                todo.append((t.mac, minutes, maxsleep))
+        for mac, minutes, maxsleep in todo:
             for hub in self._target_hubs(mac):
                 try:
                     hub.link.set_pending(v2.mac_bytes(mac), 0, 0, DATATYPE_NOUPDATE, 0, minutes,
@@ -571,13 +572,16 @@ class Core:
 
     # --- requests from the web side --------------------------------------------------------------
 
-    def max_sleep(self, minutes):
-        maxsleep = int(self.ap_config.get("maxsleep", 10))
-        if minutes > maxsleep:
-            minutes = maxsleep
+    def sleep_limit(self, t):
+        """Longest sleep for a tag in minutes, 0 = none. The tag's own interval also overrides stopsleep."""
+        if t.maxsleep:
+            return t.maxsleep
         if self.ws_clients and int(self.ap_config.get("stopsleep", 1)) == 1:
-            minutes = 0
-        return minutes
+            return 0
+        return int(self.ap_config.get("maxsleep", 10))
+
+    def max_sleep(self, t, minutes):
+        return min(minutes, self.sleep_limit(t))
 
     def upload_image(self, mac, image_bytes, dither=1, ttl=0, lut=None, rotate=None, invert=None, alias=None,
                      preload_type=None, preload_lut=0, contentmode=24):
@@ -617,7 +621,7 @@ class Core:
             arg = imageenc.data_type_arg(lut=preload_lut, preload=True, special_type=preload_type)
         else:
             arg = imageenc.data_type_arg(lut=t.lut)
-        self.queue_data(mac, data_type, data, arg, self.max_sleep(ttl), name)
+        self.queue_data(mac, data_type, data, arg, self.max_sleep(t, ttl), name)
         return 200, "Ok, saved"
 
     def queue_data(self, mac, data_type, data, arg=0, next_checkin=0, filename=""):
@@ -687,7 +691,7 @@ class Core:
             log.exception("jsonupload for %s", mac)
             self.ws_err(f"json drawing failed: {e}")
             return 200, "Ok, saved"
-        self.queue_data(mac, data_type, data, imageenc.data_type_arg(lut=t.lut), self.max_sleep(ttl),
+        self.queue_data(mac, data_type, data, imageenc.data_type_arg(lut=t.lut), self.max_sleep(t, ttl),
                         f"/current/{mac}_{int(time.monotonic() * 1000) % 1000000}.pending")
         return 200, "Ok, saved"
 
@@ -757,7 +761,7 @@ class Core:
         with self.lock:
             t.nextupdate = now() + interval * 60
             self.db.dirty = True
-        self.queue_data(mac, data_type, data, imageenc.data_type_arg(lut=t.lut), self.max_sleep(interval),
+        self.queue_data(mac, data_type, data, imageenc.data_type_arg(lut=t.lut), self.max_sleep(t, interval),
                         f"/current/{mac}_{int(time.monotonic() * 1000) % 1000000}.pending")
 
     def draw_qr(self, mac, cfg):
@@ -773,7 +777,7 @@ class Core:
             self.ws_err(f"{mac}: QR code: {e}")
             return
         data_type, data = imageenc.encode(img, tt, dither=0, rotate=t.rotate, tag_fw=t.ver, invert=t.invert == 1)
-        self.queue_data(mac, data_type, data, imageenc.data_type_arg(lut=t.lut), self.max_sleep(0),
+        self.queue_data(mac, data_type, data, imageenc.data_type_arg(lut=t.lut), self.max_sleep(t, 0),
                         f"/current/{mac}_{int(time.monotonic() * 1000) % 1000000}.pending")
 
     # --- variables for JSON templates (/set_var, /set_vars, checkVars) ---------------------------
@@ -828,7 +832,7 @@ class Core:
                     new.pending = 0
                     self.db.tags[new.mac] = new
                 else:
-                    for k in ("alias", "rotate", "lut", "invert"):
+                    for k in ("alias", "rotate", "lut", "invert", "maxsleep"):
                         if k in d:
                             setattr(t, k, getattr(new, k))
                     if not t.lastseen:
@@ -1026,6 +1030,8 @@ class Core:
             for k in ("rotate", "lut", "invert"):
                 if k in form:
                     setattr(t, k, int(form[k]))
+            if "maxsleep" in form:
+                t.maxsleep = min(max(int(form["maxsleep"] or 0), 0), MAX_TAG_SLEEP)
             self.db.dirty = True
         self.content_changed(mac)
         self.ws_tag(mac)

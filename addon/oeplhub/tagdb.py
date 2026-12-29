@@ -36,6 +36,7 @@ class Tag:
     imgtype: int = 0
     # not in the stock record
     hub: str = ""
+    maxsleep: int = 0  # own check-in interval in minutes, 0 = the global setting
     pending_idle: int = 0
     extra: dict = field(default_factory=dict)
 
@@ -49,7 +50,7 @@ class Tag:
             "capabilities": self.capabilities, "modecfgjson": self.modecfgjson, "isexternal": False,
             "apip": "0.0.0.0", "rotate": self.rotate, "lut": self.lut, "invert": self.invert,
             "updatecount": self.updatecount, "updatelast": self.updatelast, "ch": self.ch, "ver": self.ver,
-            "imgtype": self.imgtype, "hub": self.hub,
+            "imgtype": self.imgtype, "hub": self.hub, "maxsleep": self.maxsleep,
         }
 
     def to_store(self) -> dict:
@@ -60,7 +61,7 @@ class Tag:
         t = cls(mac=d["mac"].upper())
         for k in ("lastseen", "nextupdate", "nextcheckin", "alias", "contentMode", "LQI", "RSSI", "temperature",
                   "batteryMv", "hwType", "wakeupReason", "capabilities", "modecfgjson", "rotate", "lut", "invert",
-                  "updatecount", "updatelast", "ch", "ver", "imgtype", "hub"):
+                  "updatecount", "updatelast", "ch", "ver", "imgtype", "hub", "maxsleep"):
             if k in d:
                 setattr(t, k, d[k])
         if d.get("hash"):
