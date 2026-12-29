@@ -212,12 +212,27 @@ class _Ctx:
         return f
 
 
-def draw_string(ctx, text, x, y, font, align, color, size, bgcolor):
-    text = _replace_variables(str(text), ctx.variables)
+def _map_calibri(font, size):
+    """drawString(): calibrib sizes other than 16 and 30 are drawn with the Signika TrueType font."""
     if font.startswith("fonts/calibrib"):
         calibri = _int(re.match(r"\d*", font[14:]).group())
         if calibri not in (30, 16):
-            font, size = "Signika-SB.ttf", calibri
+            return "Signika-SB.ttf", calibri
+    return font, size
+
+
+def string_size(ctx, text, font, size=0) -> tuple:
+    """(width, line height) of text as draw_string() draws it; (0, 0) if the font is missing."""
+    font, size = _map_calibri(font, size)
+    f = ctx.font(font)
+    if isinstance(f, TtfFont):
+        return int(f.at(size).getlength(text)), size
+    return (f.text_width(text), f.y_advance) if f else (0, 0)
+
+
+def draw_string(ctx, text, x, y, font, align, color, size, bgcolor):
+    text = _replace_variables(str(text), ctx.variables)
+    font, size = _map_calibri(font, size)
     legacy = {"glasstown_nbp_tf": ("tahoma9.vlw", 8), "7x14_tf": ("REFSAN12.vlw", 10),
               "t0_14b_tf": ("calibrib16.vlw", 11)}
     if font in legacy:

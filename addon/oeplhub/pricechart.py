@@ -17,6 +17,8 @@ DASH_LENGTH, GAP_LENGTH = 3, 2
 STEM_WIDTH, STEM_HEIGHT = 3, 10
 ARROW_WIDTH, ARROW_HEIGHT = 8, 6
 GAP_AFTER_ARROW = 2
+ARROW_BOTTOM = 5 + STEM_HEIGHT + ARROW_HEIGHT
+MIN_LEFT_MARGIN, RIGHT_MARGIN = 26, 12  # refitted layouts: room for the y axis labels
 CHEAP_BLOCK_HOURS = 3.0
 # for tag types without a template 27 anywhere in their usetemplate chain: 0x02's, scaled
 FALLBACK = {"bars": [15, 385, 225, 20, 22], "time": ["calibrib16.vlw"], "yaxis": ["tahoma9.vlw", 3, 6],
@@ -59,6 +61,26 @@ def template_for(tt: TagType, get_tagtype, depth=0):
         if other is not None:
             return template_for(other, get_tagtype, depth + 1)
     return None
+
+
+def _fit_layout(loc, w, h, head_height):
+    """The template's layout, enlarged or shrunk to w x h when it was made for another size. Upstream lets wide
+    types reuse the pixel layout of a smaller tag (0x94, 792x272, gets the 360x110 chart of a 384x168 tag).
+    Returns (layout, refitted)."""
+    bars = [int(v) for v in loc["bars"]]
+    bar_x, area, bar_h, bottom = bars[:4]
+    arrow_y = bars[4] if len(bars) >= 5 else 0
+    right = bar_x + area
+    unused = h - bottom - bar_h - (arrow_y + ARROW_BOTTOM)  # between the arrow and the highest bar
+    if 0.85 * w <= right <= w + bar_x and 0 <= h - bottom - bar_h and unused <= h / 4:
+        return loc, False
+    bar_x = max(bar_x, MIN_LEFT_MARGIN)
+    if h >= 150:
+        bottom = max(bottom, 20)  # hour labels below the tick marks
+    if h >= 150 or w < h:
+        arrow_y = max(arrow_y, head_height)
+    top = arrow_y + ARROW_BOTTOM + 10
+    return dict(loc, bars=[bar_x, w - bar_x - RIGHT_MARGIN, h - bottom - top, bottom, arrow_y]), True
 
 
 def _y_axis_scale(lo, hi, divisions):
@@ -156,13 +178,11 @@ def render(tt: TagType, prices, now: datetime, currency="SEK", fonts=None, templ
     d = ImageDraw.Draw(img)
     fonts = fonts or jsondraw.Fonts("/tmp/oepl-fonts")
 
-    def font(name):
-        return fonts.get(name) if name else None
+    ctx = jsondraw._Ctx(img, fonts, None, lambda msg: None, None)
 
     def text(s, x, y, fname, align):
-        f = font(fname)
-        if isinstance(f, jsondraw.VlwFont):
-            f.draw(img, s, int(x), int(y), align, black, white)
+        if fname:
+            jsondraw.draw_string(ctx, s, int(x), int(y), fname, align, black, 0, white)
 
     if now.tzinfo is None:
         now = now.astimezone()
@@ -180,6 +200,13 @@ def render(tt: TagType, prices, now: datetime, currency="SEK", fonts=None, templ
         text("No price for now", w // 2, h // 2 - 8, "calibrib16.vlw", jsondraw.TC)
         return img
 
+    head = (loc.get("head") or ["calibrib30.vlw"])[0]
+    t_now = times[current]
+    time_now, price_now = f"{t_now.hour}:{t_now.minute:02d}", f"{values[current]:.2f}/kWh"
+    time_w, head_h = jsondraw.string_size(ctx, time_now, head)
+    price_w, _ = jsondraw.string_size(ctx, price_now, head)
+    fits = time_w + price_w + 20 <= w - MIN_LEFT_MARGIN - RIGHT_MARGIN
+    loc, refitted = _fit_layout(loc, w, h, head_h if fits else head_h + 20)
     bar_x, bar_area, bar_h, bar_bottom = (int(v) for v in loc["bars"][:4])
     arrow_y = int(loc["bars"][4]) if len(loc["bars"]) >= 5 else 0
     start, end, _ = _data_range(times, now, bar_area)
@@ -256,13 +283,10 @@ def render(tt: TagType, prices, now: datetime, currency="SEK", fonts=None, templ
             y += DASH_LENGTH + GAP_LENGTH
         d.line([px, baseline, px, h], fill=black)
 
-    t_now = times[current]
-    price_now = f"{values[current]:.2f}/kWh"
-    head = (loc.get("head") or ["calibrib30.vlw"])[0]
-    if bw < 5:
-        text(f"{t_now.hour}:{t_now.minute:02d}", w // 2, 5, "calibrib16.vlw", jsondraw.TC)
-        text(price_now, w // 2, 25, head, jsondraw.TC)
+    if fits if refitted else bw >= 5:
+        text(time_now, bar_x, 5, head, jsondraw.TL)
+        text(price_now, w - (RIGHT_MARGIN if refitted else bar_x), 5, head, jsondraw.TR)
     else:
-        text(f"{t_now.hour}:{t_now.minute:02d}", bar_x, 5, head, jsondraw.TL)
-        text(price_now, w - bar_x, 5, head, jsondraw.TR)
+        text(time_now, w // 2, 5, "calibrib16.vlw", jsondraw.TC)
+        text(price_now, w // 2, 25, head if price_w <= w else "calibrib16.vlw", jsondraw.TC)
     return img

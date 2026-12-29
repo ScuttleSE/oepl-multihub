@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.8
+
+- Electricity price chart: fills the whole display on wide tags. Types such as 792x272 used the small chart layout
+  of a 384x168 tag. Tags rotated to portrait are adjusted too.
+- Electricity price chart: the time and price were missing on tags with a large header font, such as 800x480.
+
 ## 0.10.7
 
 - Tag settings: **Check-in interval** for each tag, from about every minute to 12 hours. It overrides the global

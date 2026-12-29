@@ -12,7 +12,7 @@ Project writeup, plan and working notes, for agents and developers. Started 16 N
   had: it *is* that board, now reflashed), radio MAC `404CCAFFFE421258`, channel 25. S3 runs `firmware/s3-bridge/`,
   C6 runs the fork's UART build (`hub-uart.bin`, fork `308c75f`). Added to the addon by the user, reported working.
   Stock firmware of both chips: `~/miniap-v3-backup/` on the dev PC (not in git), with `RESTORE.txt`.
-- **Addon** 0.10.7 in git (the user installs updates themselves; check which version runs before assuming).
+- **Addon** 0.10.8 in git (the user installs updates themselves; check which version runs before assuming).
   It's the only client of all three hubs (**a hub takes one TCP client**; don't run `hubtool` against a hub while
   the addon runs). The stock AP's HA integration entry is disabled; the integration points at the addon.
 - **Tags:** see the list from 18 Nov below; the user's own tags run their own firmware build (version 43 / 0x2b).
@@ -579,6 +579,10 @@ OEPL channel plan:
        fill the area), percentile colours (black/darkgray/pink/red at 40/80/90; bpp 3/4 and highlight_color 3
        variants), `calculateYAxisScale`, label spacing, the arrow and dashes, cheapest 3 h block per day (lightgray),
        VLW fonts via `jsondraw.Fonts`, ordered dither 2 like the stock AP. Price = öre/cent per kWh (stock: cents).
+       0.10.8 (29 Dec): `_fit_layout()` resizes the template's bar area when it doesn't match the display (0x94 inherits
+       360x110 px from a 384x168 type via 0x41; also other wide types and portrait rotation). Matching types keep the
+       stock layout. `fonts/calibribNN` heads now use Signika as in the stock AP. Rendered locally for all upstream
+       types with made-up prices; not yet seen on the real tag.
    - tag DB, kept in `/data`
    - encoding from the official tagtype JSONs
    - HTTP and websocket API compatible with the stock AP, so the official OEPL HA integration works against it
